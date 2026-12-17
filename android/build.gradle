@@ -9,7 +9,7 @@ buildscript {
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:9.1.0'
+        classpath 'com.android.tools.build:gradle:9.1.1'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
     }
 }
@@ -56,9 +56,9 @@ android {
     }
     dependencies {
         testImplementation 'org.jetbrains.kotlin:kotlin-test'
-        testImplementation 'io.mockk:mockk:1.14.11'
+        testImplementation 'io.mockk:mockk:1.14.13'
         testImplementation "org.junit.jupiter:junit-jupiter:5.10.0"
-        implementation group: "com.evva.xesar", name: "abrevva-sdk-android", version: "4.2.0"
+        implementation "com.evva.xesar:abrevva-sdk-android:6.0.2"
     }
 
     testOptions {
