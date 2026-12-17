@@ -376,7 +376,6 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
         name: data["name"] as String?,
         advertisementData: BleDeviceAdvertisementData(
             rssi: advertisementData["rssi"] as int?,
-            rawData: data["raw"] as Map<Object?, Object?>?,
             isConnectable: advertisementData["isConnectable"] as bool?,
             manufacturerData: mf));
   }

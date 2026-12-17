@@ -94,6 +94,28 @@ final class AbrevvaCryptoTests: QuickSpec {
         }
 
         describe("encrypt()") {
+            it("preserves the Flutter ciphertext and auth-tag payload with SDK 4") {
+                let options: [String: Any] = [
+                    "key": "404142434445464748494a4b4c4d4e4f",
+                    "iv": "10111213141516",
+                    "adata": "0001020304050607",
+                    "pt": "20212223",
+                    "tagLength": 4,
+                ]
+                let call = FlutterMethodCall(methodName: "encrypt", arguments: options)
+
+                state.cryptoModule?.handle(call) { data in
+                    let payload = data as? [String: String]
+                    expect(payload?.keys.sorted()).to(equal(["authTag", "cipherText"]))
+                    expect(payload?["cipherText"]).toNot(beNil())
+                    expect(payload?["authTag"]).toNot(beNil())
+                    state.recordResult(data)
+                }
+
+                expect(state.callbackCount).to(equal(1))
+                expect(state.errorCode).to(beNil())
+            }
+
             it("should resolve if encryption succeds") {
                 let options: [String: Any] = [
                     "key": "404142434445464748494a4b4c4d4e4f",

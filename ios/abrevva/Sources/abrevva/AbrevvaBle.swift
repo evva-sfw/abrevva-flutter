@@ -569,7 +569,6 @@ public class AbrevvaBle: NSObject, @preconcurrency FlutterPlugin {
         var bleDeviceData: [String: Any?] = [
             "deviceId": device.getAddress(),
             "name": device.getName(),
-            "raw": device.advertisementData?.rawData
         ]
 
         var advertismentData: [String: Any?] = [

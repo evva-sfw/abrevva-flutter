@@ -1,3 +1,4 @@
+import AbrevvaFlutterCompatibility
 import Foundation
 
 /// Wraps Flutter's legacy not-implemented sentinel behind an Objective-C compatibility function.

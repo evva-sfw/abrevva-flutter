@@ -61,7 +61,6 @@ class AbrevvaBleTest {
         every { device.advertisementData } returns advertData
         every { advertData.rssi } returns 1
         every { advertData.isConnectable } returns true
-        every { advertData.rawData } returns hashMapOf()
         every { advertData.manufacturerData } returns mfData
 
         val output = abrevvaBleModule.getBleDeviceData(device)

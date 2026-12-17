@@ -90,10 +90,9 @@ class BleDeviceAdvertisementData {
   int? rssi;
   bool? isConnectable;
   BleDeviceManufacturerData? manufacturerData;
-  Map<Object?, Object?>? rawData;
 
   BleDeviceAdvertisementData(
-      {this.isConnectable, this.manufacturerData, this.rawData, this.rssi});
+      {this.isConnectable, this.manufacturerData, this.rssi});
 }
 
 class BleDevice {
