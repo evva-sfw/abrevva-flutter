@@ -30,7 +30,7 @@ android {
         namespace 'com.evva.xesar.abrevva'
     }
 
-    compileSdkVersion 36
+    compileSdkVersion 37
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

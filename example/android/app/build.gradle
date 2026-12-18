@@ -25,7 +25,7 @@ if (flutterVersionName == null) {
 
 android {
     namespace "com.evva.xesar.abrevva_example"
-    compileSdkVersion 36
+    compileSdkVersion 37
 
     ndkVersion = "28.2.13676358"
 
