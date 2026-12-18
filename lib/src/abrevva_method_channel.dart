@@ -4,11 +4,76 @@ import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
 
-import 'package:abrevva/abrevva_param_classes.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'abrevva_exceptions.dart';
+import 'abrevva_param_classes.dart';
 import 'abrevva_platform_interface.dart';
+
+/// Converts framework stream failures into plugin-owned exceptions.
+/// The transform preserves non-platform stream errors and their stack traces.
+StreamTransformer<T, T> _mapPlatformStreamErrors<T>(String method) {
+  return StreamTransformer<T, T>.fromHandlers(
+    handleError: (Object error, StackTrace stackTrace, EventSink<T> sink) {
+      if (error is PlatformException) {
+        sink.addError(
+          AbrevvaPlatformException(
+            method: method,
+            code: error.code,
+            message: error.message ?? 'The platform operation failed.',
+            details: error.details,
+            cause: error,
+            stackTrace: stackTrace,
+          ),
+          stackTrace,
+        );
+        return;
+      }
+      if (error is MissingPluginException) {
+        sink.addError(
+          AbrevvaPlatformException(
+            method: method,
+            code: 'missing_plugin',
+            message:
+                error.message ?? 'No platform implementation is registered.',
+            cause: error,
+            stackTrace: stackTrace,
+          ),
+          stackTrace,
+        );
+        return;
+      }
+      sink.addError(error, stackTrace);
+    },
+  );
+}
+
+/// Maps method-channel framework failures to the plugin exception hierarchy.
+extension _MethodChannelErrorMapping on MethodChannel {
+  Future<T?> _invokeMethod<T>(String method, [Object? arguments]) async {
+    try {
+      return await invokeMethod<T>(method, arguments);
+    } on PlatformException catch (error) {
+      throw AbrevvaPlatformException(
+        method: method,
+        code: error.code,
+        message: error.message ?? 'The platform operation failed.',
+        details: error.details,
+        cause: error,
+        stackTrace: StackTrace.current,
+      );
+    } on MissingPluginException catch (error) {
+      throw AbrevvaPlatformException(
+        method: method,
+        code: 'missing_plugin',
+        message: error.message ?? 'No platform implementation is registered.',
+        cause: error,
+        stackTrace: StackTrace.current,
+      );
+    }
+  }
+}
 
 /// An implementation of [MethodChannelCodingStation] that uses method channels.
 class MethodChannelCodingStation extends AbrevvaCodingStationPlatform {
@@ -25,22 +90,22 @@ class MethodChannelCodingStation extends AbrevvaCodingStationPlatform {
       'username': username,
       'password': password,
     };
-    await _methodChannel.invokeMethod<void>('register', map);
+    await _methodChannel._invokeMethod<void>('register', map);
   }
 
   @override
   Future<void> connect() async {
-    await _methodChannel.invokeMethod<void>('connect');
+    await _methodChannel._invokeMethod<void>('connect');
   }
 
   @override
   Future<void> write() async {
-    await _methodChannel.invokeMethod<void>('write');
+    await _methodChannel._invokeMethod<void>('write');
   }
 
   @override
   Future<void> disconnect() async {
-    await _methodChannel.invokeMethod<void>('disconnect');
+    await _methodChannel._invokeMethod<void>('disconnect');
   }
 }
 
@@ -53,9 +118,10 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
   @override
   Future<StringResult> random(int numBytes) async {
     final result = await _methodChannel
-        .invokeMethod<Map<dynamic, dynamic>>('random', {'numBytes': numBytes});
+        ._invokeMethod<Map<dynamic, dynamic>>('random', {'numBytes': numBytes});
     if (result == null || result["value"] == null) {
-      throw PlatformException(code: "random(): error retrieving StringResult");
+      throw AbrevvaInvalidResponseException(
+          method: 'random', message: 'random(): error retrieving StringResult');
     }
     return StringResult(result["value"]);
   }
@@ -63,12 +129,12 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
   @override
   Future<KeyPairResult> generateKeyPair() async {
     final result = await _methodChannel
-        .invokeMethod<Map<dynamic, dynamic>>('generateKeyPair');
+        ._invokeMethod<Map<dynamic, dynamic>>('generateKeyPair');
     if (result == null ||
         result["privateKey"] == null ||
         result["publicKey"] == null) {
-      throw PlatformException(
-          code: "generateKeyPair(): error retrieving KeyPairResult");
+      throw const AbrevvaInvalidResponseException(
+          method: 'generateKeyPair', message: 'Missing key pair fields.');
     }
     return KeyPairResult(result["privateKey"], result["publicKey"]);
   }
@@ -77,7 +143,7 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
   Future<EncryptResult> encrypt(
       String key, String iv, String adata, String pt, int tagLength) async {
     final result =
-        await _methodChannel.invokeMethod<Map<dynamic, dynamic>>('encrypt', {
+        await _methodChannel._invokeMethod<Map<dynamic, dynamic>>('encrypt', {
       'key': key,
       'iv': iv,
       'adata': adata,
@@ -87,8 +153,8 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
     if (result == null ||
         result["cipherText"] == null ||
         result["authTag"] == null) {
-      throw PlatformException(
-          code: "encrypt(): error retrieving EncryptResult");
+      throw const AbrevvaInvalidResponseException(
+          method: 'encrypt', message: 'Missing encryption result fields.');
     }
     return EncryptResult(result["cipherText"], result["authTag"]);
   }
@@ -97,7 +163,7 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
   Future<DecryptResult> decrypt(
       String key, String iv, String adata, String ct, int tagLength) async {
     final result =
-        await _methodChannel.invokeMethod<Map<dynamic, dynamic>?>('decrypt', {
+        await _methodChannel._invokeMethod<Map<dynamic, dynamic>?>('decrypt', {
       'key': key,
       'iv': iv,
       'adata': adata,
@@ -107,8 +173,8 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
     if (result == null ||
         result["plainText"] == null ||
         result["authOk"] == null) {
-      throw PlatformException(
-          code: "decrypt(): error retrieving DecryptResult");
+      throw const AbrevvaInvalidResponseException(
+          method: 'decrypt', message: 'Missing decryption result fields.');
     }
     return DecryptResult(result["plainText"], result["authOk"]);
   }
@@ -117,13 +183,15 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
   Future<bool> encryptFile(
       String sharedSecret, String ptPath, String ctPath) async {
     final result = await _methodChannel
-        .invokeMethod<Map<dynamic, dynamic>>('encryptFile', {
+        ._invokeMethod<Map<dynamic, dynamic>>('encryptFile', {
       'sharedSecret': sharedSecret,
       'ptPath': ptPath,
       'ctPath': ctPath,
     });
     if (result == null || result["opOk"] == null) {
-      throw PlatformException(code: "encryptFile(): error retrieving opOk");
+      throw AbrevvaInvalidResponseException(
+          method: 'encryptFile',
+          message: 'encryptFile(): error retrieving opOk');
     }
     return result["opOk"];
   }
@@ -132,13 +200,13 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
   Future<StringResult> computeSharedSecret(
       String privateKey, String peerPublicKey) async {
     final result = await _methodChannel
-        .invokeMethod<Map<dynamic, dynamic>?>('computeSharedSecret', {
+        ._invokeMethod<Map<dynamic, dynamic>?>('computeSharedSecret', {
       'privateKey': privateKey,
       'peerPublicKey': peerPublicKey,
     });
     if (result == null || result["sharedSecret"] == null) {
-      throw PlatformException(
-          code: "computeSharedSecret(): error retrieving sharedSecret");
+      throw const AbrevvaInvalidResponseException(
+          method: 'computeSharedSecret', message: 'Missing shared secret.');
     }
     return StringResult(result["sharedSecret"]);
   }
@@ -147,13 +215,15 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
   Future<bool> decryptFile(
       String sharedSecret, String ctPath, String ptPath) async {
     final result = await _methodChannel
-        .invokeMethod<Map<dynamic, dynamic>>('decryptFile', {
+        ._invokeMethod<Map<dynamic, dynamic>>('decryptFile', {
       'sharedSecret': sharedSecret,
       'ctPath': ctPath,
       'ptPath': ptPath,
     });
     if (result == null || result["opOk"] == null) {
-      throw PlatformException(code: "decryptFile(): error retrieving opOk");
+      throw AbrevvaInvalidResponseException(
+          method: 'decryptFile',
+          message: 'decryptFile(): error retrieving opOk');
     }
     return result["opOk"];
   }
@@ -162,13 +232,15 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
   Future<bool> decryptFileFromURL(
       String sharedSecret, String url, String ptPath) async {
     final result = await _methodChannel
-        .invokeMethod<Map<dynamic, dynamic>>('decryptFileFromURL', {
+        ._invokeMethod<Map<dynamic, dynamic>>('decryptFileFromURL', {
       'sharedSecret': sharedSecret,
       'url': url,
       'ptPath': ptPath,
     });
     if (result == null || result["opOk"] == null) {
-      throw PlatformException(code: "decryptFile(): error retrieving opOk");
+      throw AbrevvaInvalidResponseException(
+          method: 'decryptFile',
+          message: 'decryptFile(): error retrieving opOk');
     }
     return result["opOk"];
   }
@@ -177,14 +249,16 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
   Future<StringResult> derive(
       String key, String salt, String info, int length) async {
     final result =
-        await _methodChannel.invokeMethod<Map<dynamic, dynamic>>('derive', {
+        await _methodChannel._invokeMethod<Map<dynamic, dynamic>>('derive', {
       'key': key,
       'salt': salt,
       'info': info,
       'length': length,
     });
     if (result == null || result["value"] == null) {
-      throw PlatformException(code: "decryptFile(): error retrieving value");
+      throw AbrevvaInvalidResponseException(
+          method: 'decryptFile',
+          message: 'decryptFile(): error retrieving value');
     }
     return StringResult(result["value"]);
   }
@@ -193,12 +267,12 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
   Future<ED25519PublicKeyResult> computeED25519PublicKey(
       String privateKey) async {
     final result = await _methodChannel
-        .invokeMethod<Map<dynamic, dynamic>>('computeED25519PublicKey', {
+        ._invokeMethod<Map<dynamic, dynamic>>('computeED25519PublicKey', {
       'privateKey': privateKey,
     });
     if (result == null || result["publicKey"] == null) {
-      throw PlatformException(
-          code: "computeED25519PublicKey(): error computing key");
+      throw const AbrevvaInvalidResponseException(
+          method: 'computeED25519PublicKey', message: 'Missing public key.');
     }
     return ED25519PublicKeyResult(result["publicKey"]);
   }
@@ -206,19 +280,20 @@ class MethodChannelAbrevvaCrypto extends AbrevvaCryptoPlatform {
   @override
   Future<SignResult> sign(String privateKey, String data) async {
     final result =
-        await _methodChannel.invokeMethod<Map<dynamic, dynamic>>('sign', {
+        await _methodChannel._invokeMethod<Map<dynamic, dynamic>>('sign', {
       'privateKey': privateKey,
       'data': data,
     });
     if (result == null || result["signature"] == null) {
-      throw PlatformException(code: "sign(): error retrieving signature");
+      throw AbrevvaInvalidResponseException(
+          method: 'sign', message: 'sign(): error retrieving signature');
     }
     return SignResult(result["signature"]);
   }
 
   @override
   Future<void> verify(String publicKey, String data, String signature) async {
-    await _methodChannel.invokeMethod<void>('verify', {
+    await _methodChannel._invokeMethod<void>('verify', {
       'publicKey': publicKey,
       'data': data,
       'signature': signature,
@@ -232,9 +307,9 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
   var _methodChannel = const MethodChannel('AbrevvaBle');
   set methodChannel(MethodChannel channel) => _methodChannel = channel;
 
-  final _notificationStreams = <String, dynamic>{};
-  final _connectStreams = <String, dynamic>{};
-  dynamic _enabledNotificationStream;
+  final _notificationStreams = <String, StreamSubscription<dynamic>>{};
+  final _connectStreams = <String, StreamSubscription<dynamic>>{};
+  StreamSubscription<dynamic>? _enabledNotificationStream;
 
   /// Setter are necessary for testing
   var _connectEventChannel = const EventChannel('connectEventChannel');
@@ -260,7 +335,7 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
     if (Platform.isAndroid) {
       List<Permission> permissions = [];
       final eval =
-          await _methodChannel.invokeMethod<bool?>('evaluateSdkVersion') ??
+          await _methodChannel._invokeMethod<bool?>('evaluateSdkVersion') ??
               false;
       if (eval) {
         permissions.add(Permission.bluetoothScan);
@@ -276,19 +351,19 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
       await permissions.request();
       return;
     } else {
-      return await _methodChannel.invokeMethod<void>(
+      return await _methodChannel._invokeMethod<void>(
           'initialize', {'androidNeverForLocation': androidNeverForLocation});
     }
   }
 
   @override
   Future<bool> isEnabled() async {
-    return await _methodChannel.invokeMethod<bool?>('isEnabled') ?? false;
+    return await _methodChannel._invokeMethod<bool?>('isEnabled') ?? false;
   }
 
   @override
   Future<bool> isLocationEnabled() async {
-    return await _methodChannel.invokeMethod<bool?>('isLocationEnabled') ??
+    return await _methodChannel._invokeMethod<bool?>('isLocationEnabled') ??
         false;
   }
 
@@ -297,35 +372,39 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
       void Function(bool result) callback) async {
     _enabledNotificationStream = _startEnabledNotificationsEventChannel
         .receiveBroadcastStream()
+        .transform(_mapPlatformStreamErrors('startEnabledNotifications'))
         .listen((event) {
       if (event == null || event["value"] == null) {
-        throw PlatformException(
-            code: "startEnabledNotifications(): error retrieving value");
+        throw const AbrevvaInvalidResponseException(
+            method: 'startEnabledNotifications',
+            message: 'Missing enabled notification value.');
       }
       callback(event['value']);
     });
-    return await _methodChannel.invokeMethod<void>('startEnabledNotifications');
+    return await _methodChannel
+        ._invokeMethod<void>('startEnabledNotifications');
   }
 
   @override
   Future<void> stopEnabledNotifications() async {
-    _enabledNotificationStream?.cancel();
-    return await _methodChannel.invokeMethod<void>('stopEnabledNotifications');
+    await _enabledNotificationStream?.cancel();
+    _enabledNotificationStream = null;
+    return await _methodChannel._invokeMethod<void>('stopEnabledNotifications');
   }
 
   @override
   Future<void> openLocationSettings() async {
-    return await _methodChannel.invokeMethod<void>('openLocationSettings');
+    return await _methodChannel._invokeMethod<void>('openLocationSettings');
   }
 
   @override
   Future<void> openBluetoothSettings() async {
-    return await _methodChannel.invokeMethod<void>('openBluetoothSettings');
+    return await _methodChannel._invokeMethod<void>('openBluetoothSettings');
   }
 
   @override
   Future<void> openAppSettings() async {
-    return await _methodChannel.invokeMethod<void>('openAppSettings');
+    return await _methodChannel._invokeMethod<void>('openAppSettings');
   }
 
   BatteryStatus _getBatteryStatusHelper(String? status) {
@@ -389,10 +468,12 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
     bool? allowDuplicates,
     int? timeout,
   }) async {
-    dynamic broadcastStream;
+    StreamSubscription<dynamic>? broadcastStream;
 
-    broadcastStream =
-        _startScanEventChannel.receiveBroadcastStream().listen((result) {
+    broadcastStream = _startScanEventChannel
+        .receiveBroadcastStream()
+        .transform(_mapPlatformStreamErrors('startScan'))
+        .listen((result) {
       switch (result["event"]) {
         case "onScanResult":
           onScanResult(_mapScanResult(result["value"]));
@@ -401,7 +482,10 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
           onScanStart?.call(result["value"] as bool);
           break;
         case "onScanStop":
-          broadcastStream.cancel();
+          final subscription = broadcastStream;
+          if (subscription != null) {
+            unawaited(subscription.cancel());
+          }
           onScanStop?.call(result["value"] as bool);
           break;
         default:
@@ -409,7 +493,7 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
       }
     });
 
-    return await _methodChannel.invokeMethod<void>('startScan', {
+    return await _methodChannel._invokeMethod<void>('startScan', {
       'macFilter': macFilter,
       'allowDuplicates': allowDuplicates,
       'timeout': timeout
@@ -418,7 +502,7 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
 
   @override
   Future<String?> stopScan() async {
-    return _methodChannel.invokeMethod<String?>('stopScan');
+    return _methodChannel._invokeMethod<String?>('stopScan');
   }
 
   @override
@@ -428,31 +512,37 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
     void Function(String address)? onDisconnect,
   ) async {
     if (onDisconnect != null) {
-      _connectStreams[deviceId] =
-          _connectEventChannel.receiveBroadcastStream().listen((result) {
+      _connectStreams[deviceId] = _connectEventChannel
+          .receiveBroadcastStream()
+          .transform(_mapPlatformStreamErrors('connect'))
+          .listen((result) {
         if (result["value"] == null) {
-          throw PlatformException(code: "connect(): error retrieving value");
+          throw AbrevvaInvalidResponseException(
+              method: 'connect', message: 'connect(): error retrieving value');
         }
         final addr = result["value"] as String;
-        _connectStreams[addr]?.cancel();
-        _connectStreams.remove(addr);
+        final subscription = _connectStreams.remove(addr);
+        if (subscription != null) {
+          unawaited(subscription.cancel());
+        }
         onDisconnect.call(addr);
       });
     }
 
-    final result = await _methodChannel.invokeMethod<bool?>('connect', {
+    final result = await _methodChannel._invokeMethod<bool?>('connect', {
       'deviceId': deviceId,
       'timeout': timeout,
     });
     if (result == null) {
-      throw PlatformException(code: "connect(): error retrieving value");
+      throw AbrevvaInvalidResponseException(
+          method: 'connect', message: 'connect(): error retrieving value');
     }
     return result;
   }
 
   @override
   Future<void> disconnect(String deviceId) async {
-    await _methodChannel.invokeMethod<bool?>('disconnect', {
+    await _methodChannel._invokeMethod<bool?>('disconnect', {
       'deviceId': deviceId,
     });
   }
@@ -461,14 +551,15 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
   Future<List<Uint8>> read(String deviceId, String service,
       String characteristic, int timeout) async {
     final result =
-        await _methodChannel.invokeMethod<Map<dynamic, dynamic>?>('read', {
+        await _methodChannel._invokeMethod<Map<dynamic, dynamic>?>('read', {
       'deviceId': deviceId,
       'service': service,
       'characteristic': characteristic,
       'timeout': timeout,
     });
     if (result == null || result["value"] == null) {
-      throw PlatformException(code: "read(): error retrieving value");
+      throw AbrevvaInvalidResponseException(
+          method: 'read', message: 'read(): error retrieving value');
     }
     return result["value"] as List<Uint8>;
   }
@@ -476,7 +567,7 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
   @override
   Future<void> write(String deviceId, String service, String characteristic,
       String value, int timeout) async {
-    return await _methodChannel.invokeMethod<void>('write', {
+    return await _methodChannel._invokeMethod<void>('write', {
       'deviceId': deviceId,
       'service': service,
       'characteristic': characteristic,
@@ -502,7 +593,7 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
       String mobileGroupId,
       String mobileAccessData,
       bool isPermanentRelease) async {
-    final result = await _methodChannel.invokeMethod<String?>('disengage', {
+    final result = await _methodChannel._invokeMethod<String?>('disengage', {
       'deviceId': deviceId,
       'mobileId': mobileId,
       'mobileDeviceKey': mobileDeviceKey,
@@ -511,7 +602,8 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
       'isPermanentRelease': isPermanentRelease,
     });
     if (result == null) {
-      throw PlatformException(code: "disengage(): error retrieving value");
+      throw AbrevvaInvalidResponseException(
+          method: 'disengage', message: 'disengage(): error retrieving value');
     }
     return DisengageStatusType.values.byName(_toCamelCase(result));
   }
@@ -525,7 +617,7 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
       String mobileAccessData,
       bool isPermanentRelease) async {
     final result = await _methodChannel
-        .invokeMethod<Map<dynamic, dynamic>?>('disengageWithXvnResponse', {
+        ._invokeMethod<Map<dynamic, dynamic>?>('disengageWithXvnResponse', {
       'deviceId': deviceId,
       'mobileId': mobileId,
       'mobileDeviceKey': mobileDeviceKey,
@@ -534,7 +626,8 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
       'isPermanentRelease': isPermanentRelease,
     });
     if (result == null) {
-      throw PlatformException(code: "disengage(): error retrieving value");
+      throw AbrevvaInvalidResponseException(
+          method: 'disengage', message: 'disengage(): error retrieving value');
     }
     return DisengageResult(
       status: DisengageStatusType.values
@@ -554,9 +647,13 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
         "notification|$deviceId|${service.toLowerCase()}|${characteristic.toLowerCase()}";
     _notificationStreams[key] = _startNotificationsEventChannel
         .receiveBroadcastStream()
+        .transform(_mapPlatformStreamErrors('startNotifications'))
         .listen((event) {
       if (event == null || event["status"] == "error") {
-        _notificationStreams[key]?.cancel();
+        final subscription = _notificationStreams.remove(key);
+        if (subscription != null) {
+          unawaited(subscription.cancel());
+        }
         return;
       }
       if (event[key] != null) {
@@ -565,15 +662,16 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
     });
 
     final result = await _methodChannel
-        .invokeMethod<Map<dynamic, dynamic>?>('startNotifications', {
+        ._invokeMethod<Map<dynamic, dynamic>?>('startNotifications', {
       'deviceId': deviceId,
       'service': service,
       'characteristic': characteristic,
       'timeout': timeout,
     });
     if (result == null || result["value"] == null) {
-      throw PlatformException(
-          code: "startNotifications(): error retrieving value");
+      throw const AbrevvaInvalidResponseException(
+          method: 'startNotifications',
+          message: 'Missing notification result.');
     }
     return result["value"];
   }
@@ -583,19 +681,19 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
       String characteristic, int timeout) async {
     final key =
         "notification|$deviceId|${service.toLowerCase()}|${characteristic.toLowerCase()}";
-    _notificationStreams[key]?.cancel();
-    _notificationStreams.remove(key);
+    final subscription = _notificationStreams.remove(key);
+    await subscription?.cancel();
 
     final result = await _methodChannel
-        .invokeMethod<Map<dynamic, dynamic>?>('stopNotifications', {
+        ._invokeMethod<Map<dynamic, dynamic>?>('stopNotifications', {
       'deviceId': deviceId,
       'service': service,
       'characteristic': characteristic,
       'timeout': timeout,
     });
     if (result == null || result["value"] == null) {
-      throw PlatformException(
-          code: "stopNotifications(): error retrieving value");
+      throw const AbrevvaInvalidResponseException(
+          method: 'stopNotifications', message: 'Missing notification result.');
     }
     return result["value"];
   }
@@ -603,10 +701,10 @@ class MethodChannelAbrevvaBlePlatform extends AbrevvaBlePlatform {
   @override
   Future<bool> signalize(String deviceId) async {
     final result = await _methodChannel
-        .invokeMethod<bool?>('signalize', {'deviceId': deviceId});
+        ._invokeMethod<bool?>('signalize', {'deviceId': deviceId});
     if (result == null) {
-      throw PlatformException(
-          code: "stopNotifications(): error retrieving value");
+      throw const AbrevvaInvalidResponseException(
+          method: 'signalize', message: 'Missing signalize result.');
     }
     return result;
   }

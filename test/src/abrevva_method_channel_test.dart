@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:abrevva/abrevva_method_channel.dart';
-import 'package:abrevva/abrevva_param_classes.dart';
+import 'package:abrevva/abrevva.dart';
+import 'package:abrevva/src/abrevva_method_channel.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -24,8 +24,12 @@ class MockStream<T> extends Mock implements Stream<T> {}
 
 class MockStreamSubscription<T> extends Mock implements StreamSubscription<T> {}
 
+class FakeStreamTransformer extends Fake
+    implements StreamTransformer<dynamic, dynamic> {}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() => registerFallbackValue(FakeStreamTransformer()));
   group('AbrevvaCrypto Tests', () {
     MethodChannelAbrevvaCrypto platform = MethodChannelAbrevvaCrypto();
     const MethodChannel channel = MethodChannel('AbrevvaCrypto');
@@ -38,11 +42,11 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'random') {
-          handlerCalled = true;
-        }
-        return {"value": "abcde"};
-      });
+            expect(methodCall.method, 'random');
+            expect(methodCall.arguments, {'numBytes': 5});
+            handlerCalled = true;
+            return {'value': 'abcde'};
+          });
 
       await platform.random(5);
 
@@ -52,11 +56,11 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'generateKeyPair') {
-          handlerCalled = true;
-        }
-        return {'privateKey': 'privateKey', 'publicKey': 'publicKey'};
-      });
+            expect(methodCall.method, 'generateKeyPair');
+            expect(methodCall.arguments, isNull);
+            handlerCalled = true;
+            return {'privateKey': 'privateKey', 'publicKey': 'publicKey'};
+          });
 
       await platform.generateKeyPair();
 
@@ -66,11 +70,17 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'encrypt') {
-          handlerCalled = true;
-        }
-        return {'cipherText': 'cipherText', 'authTag': 'authTag'};
-      });
+            expect(methodCall.method, 'encrypt');
+            expect(methodCall.arguments, {
+              'key': 'key',
+              'iv': 'iv',
+              'adata': 'adata',
+              'pt': 'pt',
+              'tagLength': 0,
+            });
+            handlerCalled = true;
+            return {'cipherText': 'cipherText', 'authTag': 'authTag'};
+          });
 
       await platform.encrypt('key', 'iv', 'adata', 'pt', 0);
 
@@ -80,11 +90,17 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'decrypt') {
-          handlerCalled = true;
-        }
-        return {'plainText': 'plainText', 'authOk': 'authOk'};
-      });
+            expect(methodCall.method, 'decrypt');
+            expect(methodCall.arguments, {
+              'key': 'key',
+              'iv': 'iv',
+              'adata': 'adata',
+              'ct': 'ct',
+              'tagLength': 0,
+            });
+            handlerCalled = true;
+            return {'plainText': 'plainText', 'authOk': 'authOk'};
+          });
 
       await platform.decrypt('key', 'iv', 'adata', 'ct', 0);
 
@@ -94,11 +110,15 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'encryptFile') {
-          handlerCalled = true;
-        }
-        return {'opOk': true};
-      });
+            expect(methodCall.method, 'encryptFile');
+            expect(methodCall.arguments, {
+              'sharedSecret': 'sharedSecret',
+              'ptPath': 'ptPath',
+              'ctPath': 'ctPath',
+            });
+            handlerCalled = true;
+            return {'opOk': true};
+          });
 
       await platform.encryptFile('sharedSecret', 'ptPath', 'ctPath');
 
@@ -108,11 +128,14 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'computeSharedSecret') {
-          handlerCalled = true;
-        }
-        return {'sharedSecret': 'sharedSecret'};
-      });
+            expect(methodCall.method, 'computeSharedSecret');
+            expect(methodCall.arguments, {
+              'privateKey': 'privateKey',
+              'peerPublicKey': 'publicKey',
+            });
+            handlerCalled = true;
+            return {'sharedSecret': 'sharedSecret'};
+          });
 
       await platform.computeSharedSecret('privateKey', 'publicKey');
 
@@ -122,11 +145,15 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'decryptFile') {
-          handlerCalled = true;
-        }
-        return {'opOk': true};
-      });
+            expect(methodCall.method, 'decryptFile');
+            expect(methodCall.arguments, {
+              'sharedSecret': 'sharedSecret',
+              'ctPath': 'ctPath',
+              'ptPath': 'ptPath',
+            });
+            handlerCalled = true;
+            return {'opOk': true};
+          });
 
       await platform.decryptFile('sharedSecret', 'ctPath', 'ptPath');
 
@@ -136,11 +163,15 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'decryptFileFromURL') {
-          handlerCalled = true;
-        }
-        return {'opOk': true};
-      });
+            expect(methodCall.method, 'decryptFileFromURL');
+            expect(methodCall.arguments, {
+              'sharedSecret': 'sharedSecret',
+              'url': 'url',
+              'ptPath': 'ptPath',
+            });
+            handlerCalled = true;
+            return {'opOk': true};
+          });
 
       await platform.decryptFileFromURL('sharedSecret', 'url', 'ptPath');
 
@@ -150,11 +181,15 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'decryptFile') {
-          handlerCalled = true;
-        }
-        return {'opOk': true};
-      });
+            expect(methodCall.method, 'decryptFile');
+            expect(methodCall.arguments, {
+              'sharedSecret': 'sharedSecret',
+              'ctPath': 'ctPath',
+              'ptPath': 'ptPath',
+            });
+            handlerCalled = true;
+            return {'opOk': true};
+          });
 
       await platform.decryptFile('sharedSecret', 'ctPath', 'ptPath');
 
@@ -164,11 +199,16 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'derive') {
-          handlerCalled = true;
-        }
-        return {'value': 'value'};
-      });
+            expect(methodCall.method, 'derive');
+            expect(methodCall.arguments, {
+              'key': 'key',
+              'salt': 'salt',
+              'info': 'info',
+              'length': 0,
+            });
+            handlerCalled = true;
+            return {'value': 'value'};
+          });
 
       await platform.derive('key', 'salt', 'info', 0);
 
@@ -178,11 +218,11 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'computeED25519PublicKey') {
-          handlerCalled = true;
-        }
-        return {'publicKey': 'publicKey'};
-      });
+            expect(methodCall.method, 'computeED25519PublicKey');
+            expect(methodCall.arguments, {'privateKey': 'privateKey'});
+            handlerCalled = true;
+            return {'publicKey': 'publicKey'};
+          });
 
       await platform.computeED25519PublicKey('privateKey');
 
@@ -192,11 +232,14 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'sign') {
-          handlerCalled = true;
-        }
-        return {'signature': 'signature'};
-      });
+            expect(methodCall.method, 'sign');
+            expect(methodCall.arguments, {
+              'privateKey': 'privateKey',
+              'data': 'data',
+            });
+            handlerCalled = true;
+            return {'signature': 'signature'};
+          });
 
       await platform.sign('privateKey', 'data');
 
@@ -206,15 +249,19 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'verify') {
-          handlerCalled = true;
-        }
-        return {
-          'publicKey': 'publicKey',
-          'data': 'data',
-          'signature': 'signature'
-        };
-      });
+            expect(methodCall.method, 'verify');
+            expect(methodCall.arguments, {
+              'publicKey': 'publicKey',
+              'data': 'data',
+              'signature': 'signature',
+            });
+            handlerCalled = true;
+            return {
+              'publicKey': 'publicKey',
+              'data': 'data',
+              'signature': 'signature',
+            };
+          });
 
       await platform.verify('publicKey', 'data', 'signature');
 
@@ -234,8 +281,8 @@ void main() {
     void simulateNativeMethodCall(String functionName, dynamic output) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        return methodCall.method == functionName ? output : null;
-      });
+            return methodCall.method == functionName ? output : null;
+          });
     }
 
     setUp(() {
@@ -246,11 +293,18 @@ void main() {
       platform.connectEventChannel = mockEventChannel;
       platform.startNotificationsEventChannel = mockEventChannel;
       platform.startScanEventChannel = mockEventChannel;
-      when(() => mockEventChannel.receiveBroadcastStream(any()))
-          .thenAnswer((_) => mockStream);
+      when(
+        () => mockEventChannel.receiveBroadcastStream(any()),
+      ).thenAnswer((_) => mockStream);
       mockStreamSubscription = MockStreamSubscription();
-      when(() => mockStream.listen(captureAny()))
-          .thenReturn(mockStreamSubscription);
+      when(
+        () => mockStream.transform<dynamic>(
+          any<StreamTransformer<dynamic, dynamic>>(),
+        ),
+      ).thenAnswer((_) => mockStream);
+      when(
+        () => mockStream.listen(captureAny()),
+      ).thenReturn(mockStreamSubscription);
       testCallback = MockFunction<void, bool>();
     });
 
@@ -276,8 +330,9 @@ void main() {
         simulateNativeMethodCall('startEnabledNotifications', {'value': true});
 
         await platform.startEnabledNotifications(testCallback.invoke);
-        capturedFunction =
-            verify(() => mockStream.listen(captureAny())).captured.last;
+        capturedFunction = verify(
+          () => mockStream.listen(captureAny()),
+        ).captured.last;
         capturedFunction({'value': true});
 
         verify(() => testCallback.invoke(any())).called(1);
@@ -289,11 +344,18 @@ void main() {
         simulateNativeMethodCall('startNotifications', {'value': true});
 
         platform.startNotifications(
-            'deviceId', 'service', 'char', 1000, testCallback.invoke);
-        final capturedFunction =
-            verify(() => mockStream.listen(captureAny())).captured.single;
-        when(() => mockStreamSubscription.cancel())
-            .thenAnswer((_) => MockFuture());
+          'deviceId',
+          'service',
+          'char',
+          1000,
+          testCallback.invoke,
+        );
+        final capturedFunction = verify(
+          () => mockStream.listen(captureAny()),
+        ).captured.single;
+        when(
+          () => mockStreamSubscription.cancel(),
+        ).thenAnswer((_) => MockFuture());
         capturedFunction({'status': 'error'});
 
         verifyNever(() => testCallback.invoke(any()));
@@ -304,8 +366,9 @@ void main() {
         simulateNativeMethodCall('startScan', {});
         final onScanResultCallback = MockFunction<void, BleDevice>();
         await platform.startScan(onScanResult: onScanResultCallback.invoke);
-        final capturedFunction =
-            verify(() => mockStream.listen(captureAny())).captured.single;
+        final capturedFunction = verify(
+          () => mockStream.listen(captureAny()),
+        ).captured.single;
 
         capturedFunction({'status': 'error'});
 
@@ -313,52 +376,61 @@ void main() {
       });
 
       test(
-          'callback should be called and ScanResult should contain correct data',
-          () {
-        simulateNativeMethodCall('startScan', {});
-        BleDevice callbackResults = BleDevice(deviceId: "id");
-        final event = {
-          'event': 'onScanResult',
-          'value': {
-            'deviceId': 'deviceId',
-            'name': 'name',
-            'advertisementData': {
-              'manufacturerData': {
-                'companyIdentifier': 123,
-                'isOnline': true,
-                'identifier': 'identifierString'
-              }
-            }
-          }
-        };
-        testCallback(BleDevice result) => callbackResults = result;
-        platform.startScan(onScanResult: testCallback);
-        final capturedFunction =
-            verify(() => mockStream.listen(captureAny())).captured.last;
+        'callback should be called and ScanResult should contain correct data',
+        () {
+          simulateNativeMethodCall('startScan', {});
+          BleDevice callbackResults = BleDevice(deviceId: "id");
+          final event = {
+            'event': 'onScanResult',
+            'value': {
+              'deviceId': 'deviceId',
+              'name': 'name',
+              'advertisementData': {
+                'manufacturerData': {
+                  'companyIdentifier': 123,
+                  'isOnline': true,
+                  'identifier': 'identifierString',
+                },
+              },
+            },
+          };
+          testCallback(BleDevice result) => callbackResults = result;
+          platform.startScan(onScanResult: testCallback);
+          final capturedFunction = verify(
+            () => mockStream.listen(captureAny()),
+          ).captured.last;
 
-        capturedFunction(event);
+          capturedFunction(event);
 
-        expect(callbackResults.deviceId, 'deviceId');
-        expect(callbackResults.name, 'name');
-        expect(callbackResults.advertisementData?.manufacturerData?.isOnline,
-            true);
-        expect(
+          expect(callbackResults.deviceId, 'deviceId');
+          expect(callbackResults.name, 'name');
+          expect(
+            callbackResults.advertisementData?.manufacturerData?.isOnline,
+            true,
+          );
+          expect(
             callbackResults
-                .advertisementData?.manufacturerData?.companyIdentifier,
-            123);
-        expect(callbackResults.advertisementData?.manufacturerData?.identifier,
-            'identifierString');
-      });
+                .advertisementData
+                ?.manufacturerData
+                ?.companyIdentifier,
+            123,
+          );
+          expect(
+            callbackResults.advertisementData?.manufacturerData?.identifier,
+            'identifierString',
+          );
+        },
+      );
     });
     test('isEnabled', () async {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'isEnabled') {
-          handlerCalled = true;
-        }
-        return null;
-      });
+            if (methodCall.method == 'isEnabled') {
+              handlerCalled = true;
+            }
+            return null;
+          });
 
       await platform.isEnabled();
 
@@ -368,11 +440,11 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'isLocationEnabled') {
-          handlerCalled = true;
-        }
-        return null;
-      });
+            if (methodCall.method == 'isLocationEnabled') {
+              handlerCalled = true;
+            }
+            return null;
+          });
 
       await platform.isLocationEnabled();
 
@@ -382,13 +454,14 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'stopEnabledNotifications') {
-          handlerCalled = true;
-        }
-        return null;
-      });
-      when(() => mockStreamSubscription.cancel())
-          .thenAnswer((_) => MockFuture());
+            if (methodCall.method == 'stopEnabledNotifications') {
+              handlerCalled = true;
+            }
+            return null;
+          });
+      when(
+        () => mockStreamSubscription.cancel(),
+      ).thenAnswer((_) => MockFuture());
 
       await platform.stopEnabledNotifications();
 
@@ -398,11 +471,11 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'openLocationSettings') {
-          handlerCalled = true;
-        }
-        return null;
-      });
+            if (methodCall.method == 'openLocationSettings') {
+              handlerCalled = true;
+            }
+            return null;
+          });
 
       await platform.openLocationSettings();
 
@@ -412,11 +485,11 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'openBluetoothSettings') {
-          handlerCalled = true;
-        }
-        return null;
-      });
+            if (methodCall.method == 'openBluetoothSettings') {
+              handlerCalled = true;
+            }
+            return null;
+          });
 
       await platform.openBluetoothSettings();
 
@@ -426,11 +499,11 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'openAppSettings') {
-          handlerCalled = true;
-        }
-        return null;
-      });
+            if (methodCall.method == 'openAppSettings') {
+              handlerCalled = true;
+            }
+            return null;
+          });
 
       await platform.openAppSettings();
 
@@ -440,11 +513,11 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'stopScan') {
-          handlerCalled = true;
-        }
-        return null;
-      });
+            if (methodCall.method == 'stopScan') {
+              handlerCalled = true;
+            }
+            return null;
+          });
 
       await platform.stopScan();
 
@@ -454,11 +527,11 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'initialize') {
-          handlerCalled = true;
-        }
-        return null;
-      });
+            if (methodCall.method == 'initialize') {
+              handlerCalled = true;
+            }
+            return null;
+          });
 
       await platform.initialize(false);
 
@@ -478,11 +551,11 @@ void main() {
       bool handlerCalled = false;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-        if (methodCall.method == 'write') {
-          handlerCalled = true;
-        }
-        return null;
-      });
+            if (methodCall.method == 'write') {
+              handlerCalled = true;
+            }
+            return null;
+          });
 
       await platform.write('deviceId', 'service', 'characteristic', 'value', 0);
 
@@ -491,16 +564,72 @@ void main() {
 
     test('stopNotifications', () async {
       simulateNativeMethodCall('stopNotifications', {'value': true});
-      when(() => mockStreamSubscription.cancel())
-          .thenAnswer((_) => MockFuture());
+      when(
+        () => mockStreamSubscription.cancel(),
+      ).thenAnswer((_) => MockFuture());
       var success = true;
       try {
         await platform.stopNotifications(
-            'deviceId', 'service', 'characteristic', 0);
+          'deviceId',
+          'service',
+          'characteristic',
+          0,
+        );
       } catch (err) {
         success = false;
       }
       expect(success, true);
     });
+  });
+
+  group('AbrevvaPlatformException mapping', () {
+    const channel = MethodChannel('AbrevvaCrypto');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late MethodChannelAbrevvaCrypto platform;
+
+    setUp(() {
+      platform = MethodChannelAbrevvaCrypto()..methodChannel = channel;
+    });
+
+    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    test(
+      'retains code, message, details, and method for native failures',
+      () async {
+        messenger.setMockMethodCallHandler(channel, (_) async {
+          throw PlatformException(
+            code: 'native_failure',
+            message: 'operation failed',
+            details: {'reason': 'test'},
+          );
+        });
+
+        await expectLater(
+          platform.verify('key', 'data', 'signature'),
+          throwsA(
+            isA<AbrevvaPlatformException>()
+                .having((error) => error.method, 'method', 'verify')
+                .having((error) => error.code, 'code', 'native_failure')
+                .having((error) => error.message, 'message', 'operation failed')
+                .having((error) => error.details, 'details', {
+                  'reason': 'test',
+                }),
+          ),
+        );
+      },
+    );
+
+    test(
+      'reports malformed successful payloads as a typed response error',
+      () async {
+        messenger.setMockMethodCallHandler(channel, (_) async => null);
+
+        await expectLater(
+          platform.random(4),
+          throwsA(isA<AbrevvaInvalidResponseException>()),
+        );
+      },
+    );
   });
 }
