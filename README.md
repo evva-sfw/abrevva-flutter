@@ -28,17 +28,16 @@ The EVVA Abrevva Flutter Plugin is a collection of tools to work with electronic
 
 ## Requirements
 
-| Platform    | Version |
-|-------------|---------|
-| Flutter     | 3.41.0+ |
-| Dart        | 3.11.0+ |
-| Java        | 17+     |
-| Android     | 11+     |
-| Android API | 30+     |
-| Kotlin      | 2.x     |
-| iOS         | 16.0+   |
-| Xcode       | 16.0+   |
-| Swift       | 6.0+    |
+| Platform    | Version                  |
+|-------------|--------------------------|
+| Flutter     | >=3.47.0                 |
+| Dart        | ^3.12.0                  |
+| Java        | 17+                      |
+| Android     | 11+ (API 30)             |
+| Android SDK | min API 30; compile API 36 |
+| Kotlin      | 2.4.10                   |
+| iOS         | 16.0+                    |
+| Swift       | 6.0+                     |
 
 ## Installation
 
@@ -49,6 +48,7 @@ flutter pub add abrevva
 ### iOS (Swift Package Manager)
 
 The iOS plugin is distributed through Swift Package Manager and requires iOS 16 or later.
+
 ### Android
 
 Perform a gradle sync.
