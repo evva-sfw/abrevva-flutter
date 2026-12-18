@@ -46,27 +46,19 @@ jobs:
         run: make test-android
 
   test_ios:
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Setup Flutter
         uses: ./.github/actions/flutter-setup
-      - name: Set Xcode Version
-        run: sudo xcode-select -s /Applications/Xcode_16.4.app
-      - name: Cache Pods
-        id: pods
-        uses: actions/cache@0c907a75c2c80ebcb7f088228285e798b750cf8f # v4.2.1
-        with:
-          path: example/ios/Pods
-          key: pods-cache--${{ hashFiles('example/ios/podfile.lock') }}
       - name: Cache Xcode DerivedData
         uses: irgaly/xcode-cache@4141f139f00e335c6e1031fb93e667181f86146f # v1.9.2
         with:
           key: xcode-cache-deriveddata-${{ github.workflow }}-${{ github.sha }}
           restore-keys: xcode-cache-deriveddata-${{ github.workflow }}-
-      - name: Install Pods
+      - name: SPM Install
         run: |
           cd example/ios
-          pod install
+          xcodebuild -resolvePackageDependencies
       - name: Run Tests
         run: make test-ios
