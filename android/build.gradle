@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 group 'com.evva.xesar.abrevva'
 version '1.0-SNAPSHOT'
 
@@ -9,7 +11,7 @@ buildscript {
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:9.1.0'
+        classpath 'com.android.tools.build:gradle:9.3.1'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
     }
 }
@@ -21,28 +23,18 @@ allprojects {
     }
 }
 
-
 apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
 
 android {
     if (project.android.hasProperty("namespace")) {
         namespace 'com.evva.xesar.abrevva'
     }
 
-    compileSdkVersion 36
+    compileSdkVersion 37
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
-    sourceSets {
-        main.java.srcDirs += 'src/main/kotlin'
-        test.java.srcDirs += 'src/test/kotlin'
     }
 
     defaultConfig {
@@ -56,9 +48,9 @@ android {
     }
     dependencies {
         testImplementation 'org.jetbrains.kotlin:kotlin-test'
-        testImplementation 'io.mockk:mockk:1.14.11'
+        testImplementation 'io.mockk:mockk:1.14.13'
         testImplementation "org.junit.jupiter:junit-jupiter:5.10.0"
-        implementation group: "com.evva.xesar", name: "abrevva-sdk-android", version: "4.2.0"
+        implementation "com.evva.xesar:abrevva-sdk-android:6.0.2"
     }
 
     testOptions {
@@ -71,6 +63,12 @@ android {
                 showStandardStreams = true
             }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
     }
 }
 
