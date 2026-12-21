@@ -49,7 +49,8 @@ android {
     dependencies {
         testImplementation 'org.jetbrains.kotlin:kotlin-test'
         testImplementation 'io.mockk:mockk:1.14.13'
-        testImplementation "org.junit.jupiter:junit-jupiter:5.10.0"
+        testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.0'
         implementation "com.evva.xesar:abrevva-sdk-android:6.0.2"
     }
 
@@ -58,7 +59,7 @@ android {
             useJUnitPlatform()
 
             testLogging {
-                events "passed", "skipped", "failed", "standardOut", "standardError"
+                events 'passed', 'skipped', 'failed', 'standardOut', 'standardError'
                 outputs.upToDateWhen { false }
                 showStandardStreams = true
             }
