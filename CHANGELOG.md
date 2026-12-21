@@ -1,3 +1,8 @@
+## [4.0.0](https://github.com/evva-sfw/abrevva-flutter/compare/3.1.0...4.0.0) - 2026-12-21
+
+### 🎉 Features
+
+- [**breaking**] Release/4.0.0 ([#80](https://github.com/evva-sfw/abrevva-flutter/pull/80))
 ## [3.1.0](https://github.com/evva-sfw/abrevva-flutter/compare/3.0.6...3.1.0) - 2026-09-16
 
 ### 🎉 Features
