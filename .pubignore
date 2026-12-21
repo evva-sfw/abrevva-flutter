@@ -3,3 +3,5 @@ Makefile
 node_modules
 package-lock.json
 package.json
+docs/agent-standards
+openspec
