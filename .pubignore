@@ -1,5 +1,10 @@
 build
 Makefile
+
 node_modules
 package-lock.json
 package.json
+
+AGENTS.md
+docs/agent-standards
+openspec

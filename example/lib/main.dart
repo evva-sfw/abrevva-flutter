@@ -1,8 +1,8 @@
-import 'package:abrevva/abrevva_param_classes.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'dart:async';
+
 import 'package:abrevva/abrevva.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   runApp(const MyApp());
@@ -13,9 +13,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: HomeWidget(),
-    );
+    return const MaterialApp(home: HomeWidget());
   }
 }
 
@@ -25,53 +23,52 @@ class HomeWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(
-          title: const Text('Home'),
-        ),
-        body: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              Center(
-                heightFactor: 1.5,
-                child: ElevatedButton(
-                  child: const Text('Ble'),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const BleWidget()),
-                    );
-                  },
-                ),
-              ),
-              Center(
-                heightFactor: 1.5,
-                child: ElevatedButton(
-                  child: const Text('Crypto'),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const CryptoWidget()),
-                    );
-                  },
-                ),
-              ),
-              Center(
-                heightFactor: 1.5,
-                child: ElevatedButton(
-                  child: const Text('CodingStation'),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const CodingStationWidget()),
-                    );
-                  },
-                ),
-              )
-            ]));
+      appBar: AppBar(title: const Text('Home')),
+      body: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Center(
+            heightFactor: 1.5,
+            child: ElevatedButton(
+              child: const Text('Ble'),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const BleWidget()),
+                );
+              },
+            ),
+          ),
+          Center(
+            heightFactor: 1.5,
+            child: ElevatedButton(
+              child: const Text('Crypto'),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const CryptoWidget()),
+                );
+              },
+            ),
+          ),
+          Center(
+            heightFactor: 1.5,
+            child: ElevatedButton(
+              child: const Text('CodingStation'),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const CodingStationWidget(),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -98,11 +95,13 @@ class _BleState extends State<BleWidget> {
 
   Future<void> _scanForDevices() async {
     scanResultList.clear();
-    return await AbrevvaBle.startScan( onScanResult: (device) {
-      setState(() {
-              scanResultList.add(device);
-      });
-    });
+    return await AbrevvaBle.startScan(
+      onScanResult: (device) {
+        setState(() {
+          scanResultList.add(device);
+        });
+      },
+    );
   }
 
   @override
@@ -114,34 +113,33 @@ class _BleState extends State<BleWidget> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ble test (scroll down to scan)'),
-      ),
+      appBar: AppBar(title: const Text('Ble test (scroll down to scan)')),
       body: RefreshIndicator(
         onRefresh: _scanForDevices,
         child: ListView.builder(
-            itemCount: scanResultList.length,
-            itemBuilder: (context, index) {
-              final result = scanResultList[index];
-              return ListTile(
-                onTap: () async {
-                  AbrevvaBle.stopScan();
-                  final result = await AbrevvaBle.disengageWithXvnResponse(
-                      'deviceId',
-                      'mobileId',
-                      'mobileDeviceKey',
-                      'mobileGroupId',
-                      'mobileAccessData',
-                      true
-                  );
-                  if (kDebugMode) {
-                    print("status=${result.status} xvnData=${result.xvnData}");
-                  }
-                },
-                title: Text("${result.advertisementData?.manufacturerData?.identifier}", style: const TextStyle(color: Colors.blueAccent)),
-                subtitle: Text('${result.advertisementData?.manufacturerData?.companyIdentifier}'),
-              );
-            }),
+          itemCount: scanResultList.length,
+          itemBuilder: (context, index) {
+            BleDevice? result;
+            try {
+              result = scanResultList[index];
+            } catch (err) {
+              return const ListTile();
+            }
+            return ListTile(
+              onTap: () async {
+                AbrevvaBle.stopScan();
+                await AbrevvaBle.signalize(result!.deviceId);
+              },
+              title: Text(
+                "${result.advertisementData?.manufacturerData?.identifier}",
+                style: const TextStyle(color: Colors.blueAccent),
+              ),
+              subtitle: Text(
+                '${result.advertisementData?.manufacturerData?.companyIdentifier}',
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -163,76 +161,89 @@ class _CryptoState extends State<CryptoWidget> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(
-          title: const Text('Crypto test'),
-        ),
-        body: SizedBox(
-            width: MediaQuery.of(context).size.width,
-            child: Column(
-              children: [
-                Padding(
-                    padding: const EdgeInsets.all(50.0),
-                    child: Text(
-                      value,
-                    )),
-                ElevatedButton(
-                    onPressed: () {
-                      AbrevvaCrypto.random(6).then((result) {
-                        setState(() {
-                          value = 'random(6) => ${result.value}';
-                        });
-                      });
-                    },
-                    child: const Text('random()')),
-                ElevatedButton(
-                    onPressed: () {
-                      AbrevvaCrypto
-                          .generateKeyPair()
-                          .then((result) => setState(() {
-                                privateKey = result.privateKey;
-                                publicKey = result.publicKey;
-                                value =
-                                    'generateKeyPair() =>\nprivateKey: ${result.privateKey}\npublicKey: ${result.publicKey}';
-                              }));
-                    },
-                    child: const Text('createKeyPair()')),
-                ElevatedButton(
-                    onPressed: () {
-                      AbrevvaCrypto
-                          .computeED25519PublicKey(privateKey)
-                          .then((result) => setState(() {
-                        publicKey = result.publicKey;
-                        value =
+      appBar: AppBar(title: const Text('Crypto test')),
+      body: SizedBox(
+        width: MediaQuery.of(context).size.width,
+        child: Column(
+          children: [
+            Padding(padding: const EdgeInsets.all(50.0), child: Text(value)),
+            ElevatedButton(
+              onPressed: () {
+                AbrevvaCrypto.random(6).then((result) {
+                  setState(() {
+                    value = 'random(6) => ${result.value}';
+                  });
+                });
+              },
+              child: const Text('random()'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                AbrevvaCrypto.generateKeyPair().then(
+                  (result) => setState(() {
+                    privateKey = result.privateKey;
+                    publicKey = result.publicKey;
+                    value =
+                        'generateKeyPair() =>\nprivateKey: ${result.privateKey}\npublicKey: ${result.publicKey}';
+                  }),
+                );
+              },
+              child: const Text('createKeyPair()'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                AbrevvaCrypto.computeED25519PublicKey(privateKey).then(
+                  (result) => setState(() {
+                    publicKey = result.publicKey;
+                    value =
                         'computeED25519PublicKey() =>\npublicKey: ${result.publicKey}';
-                      }));
-                    },
-                    child: const Text('computeED25519PublicKey()')),
-                ElevatedButton(
-                    onPressed: () {
-                      AbrevvaCrypto
-                          .sign(privateKey, '12345')
-                          .then((result) => setState(() {
+                  }),
+                );
+              },
+              child: const Text('computeED25519PublicKey()'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                AbrevvaCrypto.sign(privateKey, '12345')
+                    .then(
+                      (result) => setState(() {
                         signature = result.signature;
-                        value =
-                        'sign() =>\nsignature: ${result.signature}';
-                      })).catchError((err) => setState(() {
-                        if (kDebugMode) { print(err); }
-                      }));
-                    },
-                    child: const Text('sign()')),
-                ElevatedButton(
-                    onPressed: () {
-                      AbrevvaCrypto
-                          .verify(publicKey, '12345', signature).then((_) => setState(() {
+                        value = 'sign() =>\nsignature: ${result.signature}';
+                      }),
+                    )
+                    .catchError(
+                      (err) => setState(() {
+                        if (kDebugMode) {
+                          print(err);
+                        }
+                      }),
+                    );
+              },
+              child: const Text('sign()'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                AbrevvaCrypto.verify(publicKey, '12345', signature)
+                    .then(
+                      (_) => setState(() {
                         value = 'verify() =>\nvalid';
-                      })).catchError((err) => setState(() {
-                        if (kDebugMode) { print(err); }
+                      }),
+                    )
+                    .catchError(
+                      (err) => setState(() {
+                        if (kDebugMode) {
+                          print(err);
+                        }
                         value = 'verify() =>\ninvalid';
-                      }));
-                    },
-                    child: const Text('verify()'))
-              ],
-            )));
+                      }),
+                    );
+              },
+              child: const Text('verify()'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -254,80 +265,74 @@ class _CodingStationState extends State<CodingStationWidget> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(
-          title: const Text('CodingStation test'),
+      appBar: AppBar(title: const Text('CodingStation test')),
+      body: SizedBox(
+        width: MediaQuery.of(context).size.width,
+        child: Column(
+          children: [
+            Padding(padding: const EdgeInsets.all(50.0), child: Text(value)),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await AbrevvaCodingStation.register(
+                    url,
+                    clientId,
+                    username,
+                    password,
+                  );
+                  setState(() {
+                    value = 'register(): success';
+                  });
+                } catch (e) {
+                  setState(() {
+                    value = 'register(): $e';
+                  });
+                }
+              },
+              child: const Text('register()'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await AbrevvaCodingStation.connect();
+                  setState(() {
+                    value = 'connect(): success';
+                  });
+                } catch (e) {
+                  setState(() {
+                    value = 'connect(): $e';
+                  });
+                }
+              },
+              child: const Text('connect()'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await AbrevvaCodingStation.write();
+                  setState(() {
+                    value = 'write(): success';
+                  });
+                } catch (e) {
+                  setState(() {
+                    value = 'write(): $e';
+                  });
+                }
+              },
+              child: const Text('write()'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                await AbrevvaCodingStation.disconnect();
+                setState(() {
+                  value = 'disconnect(): success';
+                });
+              },
+              child: const Text('disconnect()'),
+            ),
+          ],
         ),
-        body: SizedBox(
-            width: MediaQuery.of(context).size.width,
-            child: Column(
-              children: [
-                Padding(
-                    padding: const EdgeInsets.all(50.0),
-                    child: Text(
-                      value,
-                    )),
-                ElevatedButton(
-                    onPressed: () async {
-                      try {
-                        await AbrevvaCodingStation.register(url,clientId,username,password);
-                        setState(() {
-                          value = 'register(): success';
-                          }
-                        );
-                      } catch (e) {
-                        setState(() {
-                          value = 'register(): $e';
-                          }
-                        );
-                      }
-                    },
-                    child: const Text('register()')
-                    ),
-                ElevatedButton(
-                    onPressed: () async {
-                      try {
-                        await AbrevvaCodingStation.connect();
-                        setState(() {
-                          value = 'connect(): success';
-                          }
-                        );
-                      } catch (e) {
-                        setState(() {
-                          value = 'connect(): $e';
-                          }
-                        );
-                      }
-                    },
-                    child: const Text('connect()')
-                    ),
-                ElevatedButton(
-                    onPressed: () async {
-                      try {
-                        await AbrevvaCodingStation.write();
-                        setState(() {
-                          value = 'write(): success';
-                          }
-                        );
-                      } catch (e) {
-                        setState(() {
-                          value = 'write(): $e';
-                          }
-                        );
-                      }
-                    },
-                    child: const Text('write()')
-                    ),
-                ElevatedButton(
-                    onPressed: () async {
-                        await AbrevvaCodingStation.disconnect();
-                        setState(() {
-                          value = 'disconnect(): success';
-                          }
-                        );
-                    },
-                    child: const Text('disconnect()')
-                    ),
-              ],
-            )));
+      ),
+    );
   }
 }

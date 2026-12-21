@@ -28,16 +28,16 @@ The EVVA Abrevva Flutter Plugin is a collection of tools to work with electronic
 
 ## Requirements
 
-| Platform    | Version |
-|-------------|---------|
-| Flutter     | 3.3.0+  | 
-| Java        | 17+     |
-| Android     | 11+     |
-| Android API | 30+     |
-| Kotlin      | 2.x     |
-| iOS         | 16.0+   |
-| Xcode       | 15.3+   |
-| Swift       | 5.10+   |
+| Platform    | Version                  |
+|-------------|--------------------------|
+| Flutter     | >=3.47.0                 |
+| Dart        | ^3.12.0                  |
+| Java        | 17+                      |
+| Android     | 11+ (API 30)             |
+| Android SDK | min API 30; compile API 37 |
+| Kotlin      | 2.4.10                   |
+| iOS         | 16.0+                    |
+| Swift       | 6.0+                     |
 
 ## Installation
 
@@ -45,22 +45,9 @@ The EVVA Abrevva Flutter Plugin is a collection of tools to work with electronic
 flutter pub add abrevva
 ```
 
-### iOS
-In your app add a `post_install` hook in your Podfile to resolve a nasty [CocoaPods limitation with XCFrameworks](https://github.com/CocoaPods/CocoaPods/issues/11079).
+### iOS (Swift Package Manager)
 
-```ruby
-post_install do |installer|
-  installer.pods_project.targets.each do |target|
-    flutter_additional_ios_build_settings(target)
-    target.build_configurations.each do |config|
-      config.build_settings['BUILD_LIBRARY_FOR_DISTRIBUTION'] = 'YES'
-    end
-  end
-end
-```
-
-Execute `pod install` inside of your projects `ios/` folder.
-
+The iOS plugin is distributed through Swift Package Manager and requires iOS 16 or later.
 
 ### Android
 
@@ -119,7 +106,6 @@ class BleDeviceAdvertisementData {
   int? rssi;
   bool? isConnectable;
   BleDeviceManufacturerData? manufacturerData;
-  Map<String, dynamic>? rawData;
 }
 
 class BleDeviceManufacturerData {
@@ -161,12 +147,12 @@ For the component disengage you have to provide access credentials to the EVVA c
 
 ```Dart
 final result = await AbrevvaBle.disengageWithXvnResponse(
-  'deviceId',
-  'mobileId',
-  'mobileDeviceKey',
-  'mobileGroupId',
-  'mobileAccessData',
-  true
+'deviceId',
+'mobileId',
+'mobileDeviceKey',
+'mobileGroupId',
+'mobileAccessData',
+true
 );
 
 print("status=${result.status} xvnData=${result.xvnData}");
@@ -177,16 +163,16 @@ There are several access status types upon attempting the component disengage.
 ```Dart
 enum DisengageStatusType {
   /// Component
-  authorized, 
-  authorizedPermanentDisengage, 
-  authorizedPermanentEngage, 
-  authorizedBatteryLow, 
-  authorizedOffline, 
-  unauthorized, 
-  unauthorizedOffline, 
-  signalLocalization, 
+  authorized,
+  authorizedPermanentDisengage,
+  authorizedPermanentEngage,
+  authorizedBatteryLow,
+  authorizedOffline,
+  unauthorized,
+  unauthorizedOffline,
+  signalLocalization,
   mediumDefectOnline,
-  mediumBlacklisted, 
+  mediumBlacklisted,
   error,
 
   /// Interface
@@ -212,7 +198,7 @@ class ExampleClass {
   String clientId = "";
   String username = "";
   String password = "";
-  
+
   void writeMedium() async {
     try {
       await AbrevvaCodingStation.register(url, clientId, username, password);
