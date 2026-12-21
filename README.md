@@ -34,7 +34,7 @@ The EVVA Abrevva Flutter Plugin is a collection of tools to work with electronic
 | Dart        | ^3.12.0                  |
 | Java        | 17+                      |
 | Android     | 11+ (API 30)             |
-| Android SDK | min API 30; compile API 36 |
+| Android SDK | min API 30; compile API 37 |
 | Kotlin      | 2.4.10                   |
 | iOS         | 16.0+                    |
 | Swift       | 6.0+                     |
