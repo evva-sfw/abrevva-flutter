@@ -3,7 +3,7 @@ test:
 	$(MAKE) test-android
 
 test-ios:
-    cd example && flutter build ios --simulator --debug --config-only
+    cd example && flutter build ios --simulator --debug --config-only; \
 	DEST_ID=$$(xcrun simctl list devices available | grep iPhone | tail -1 | grep -oE '[0-9A-F-]{36}'); \
 	echo "Using Simulator: $$DEST_ID"; \
 	xcodebuild -quiet \
