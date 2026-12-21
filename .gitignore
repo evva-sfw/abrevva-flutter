@@ -30,3 +30,6 @@ build/
 node_modules
 test-results.json
 *.tgz
+
+.opencode/
+.claude/
